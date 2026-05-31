@@ -65,9 +65,30 @@
   background: var(--accent-bg);
 }
 
-.fn-btn--active {
-  border-color: var(--accent);
-  background: var(--accent-bg);
+.fn-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-h);
+}
+
+.fn-control__title {
+  font-weight: 500;
+}
+
+.fn-control__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.fn-control__row input[type='range'] {
+  width: 100%;
 }
 
 .result {
@@ -76,20 +97,25 @@
   align-items: center;
 }
 
-.preview {
-  max-width: 320px;
-  max-height: 320px;
+.preview-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 320px;
+  height: 320px;
+  flex-shrink: 0;
   border-radius: 8px;
   border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.preview {
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
 }
 
 .preview--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 200px;
-  height: 200px;
   color: var(--text);
   background: var(--code-bg);
   font-size: 14px;

@@ -1,38 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import './App.css'
 import { imageFunctions } from './processing'
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
+import { formatSize } from './utils/formatSize'
+import { imageDataToUrl, loadImageData } from './utils/imageData'
 
 function App() {
   const inputRef = useRef<HTMLInputElement>(null)
+  const previewUrlRef = useRef<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [source, setSource] = useState<ImageData | null>(null)
   const [resolution, setResolution] = useState<{ width: number; height: number } | null>(null)
-  const [activeFn, setActiveFn] = useState<string | null>(null)
-  const [resultUrl, setResultUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    setResolution(null)
-    setActiveFn(null)
-    setResultUrl(null)
-
-    if (!file || !file.type.startsWith('image/')) {
-      setPreviewUrl(null)
-      return
-    }
-
-    const url = URL.createObjectURL(file)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+  const [result, setResult] = useState<ImageData | null>(null)
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setFile(event.target.files?.[0] ?? null)
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+
+    const nextFile = event.target.files?.[0] ?? null
+    setFile(nextFile)
+    setResolution(null)
+    setResult(null)
+    setSource(null)
+
+    if (nextFile?.type.startsWith('image/')) {
+      const url = URL.createObjectURL(nextFile)
+      previewUrlRef.current = url
+      setPreviewUrl(url)
+      loadImageData(url).then(setSource)
+    } else {
+      setPreviewUrl(null)
+    }
   }
 
   return (
@@ -54,19 +54,21 @@ function App() {
       {file && (
         <div className="workspace">
           <div className="file-info">
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt={file.name}
-                className="preview"
-                onLoad={(event) => {
-                  const { naturalWidth, naturalHeight } = event.currentTarget
-                  setResolution({ width: naturalWidth, height: naturalHeight })
-                }}
-              />
-            ) : (
-              <div className="preview preview--placeholder">Нет превью</div>
-            )}
+            <div className="preview-box">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt={file.name}
+                  className="preview"
+                  onLoad={(event) => {
+                    const { naturalWidth, naturalHeight } = event.currentTarget
+                    setResolution({ width: naturalWidth, height: naturalHeight })
+                  }}
+                />
+              ) : (
+                <div className="preview--placeholder">Нет превью</div>
+              )}
+            </div>
             <p className="file-name">{file.name}</p>
             <p className="file-meta">{formatSize(file.size)}</p>
             {resolution && (
@@ -76,28 +78,22 @@ function App() {
             )}
           </div>
 
-          <nav className="fn-list">
-            {imageFunctions.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                className={`fn-btn${activeFn === id ? ' fn-btn--active' : ''}`}
-                onClick={() => {
-                  setActiveFn(id)
-                  setResultUrl(null)
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          {source && (
+            <nav className="fn-list">
+              {imageFunctions.map(({ id, Control }) => (
+                <Control key={id} source={source} onResult={setResult} />
+              ))}
+            </nav>
+          )}
 
           <div className="result">
-            {resultUrl ? (
-              <img src={resultUrl} alt="" className="preview" />
-            ) : (
-              <div className="preview preview--placeholder">Результат</div>
-            )}
+            <div className="preview-box">
+              {result ? (
+                <img src={imageDataToUrl(result)} alt="" className="preview" />
+              ) : (
+                <div className="preview--placeholder">Результат</div>
+              )}
+            </div>
           </div>
         </div>
       )}
